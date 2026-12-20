@@ -3,13 +3,45 @@
 Edit a project's color palette in the terminal, with live previews of what it colors. Needs Node 20 or later and nothing else.
 
 ```sh
+npm link            # once, to get a 'term-pal' command
+term-pal            # setup screen, then the editor
+```
+
+The setup screen asks for the project's palette, where to save your changes and, optionally, base palettes. Its path prompt is a file browser: type to filter, `tab` completes, the arrows move through folders, and `.` shows hidden ones. The choices are remembered in `~/.config/term-pal/settings.json`, so next time `enter` is enough. In the editor, `m` returns to the setup screen and `o` browses for another base palette.
+
+The same can be given on the command line, which also serves scripts:
+
+```sh
 bin/term-pal.mjs ../parrock/parrock/palette.json
 bin/term-pal.mjs ../parrock/parrock/palette.json --override ~/.config/parrock/palette.json
 bin/term-pal.mjs ../parrock/parrock/palette.json --print all
 bin/term-pal.mjs ../parrock/parrock/palette.json --check
 ```
 
-In the editor, `tab` moves between sections, the arrows pick a color, `h s l` (and shifted) change hue, saturation and lightness, `[ ]` point it at another named color, `e` types a value, `u` undoes, `w` saves and `q` quits. Changing a color through `h s l` or `e` sets that entry only; to change everything that shares it, edit the named color or role. Previews are drawn inside the editor, so your terminal's own colors are not touched. They are mock-ups of each program, not the program itself.
+In the editor, `tab` moves between sections, the arrows pick a color, `h s l` (and shifted) change hue, saturation and lightness, `[ ]` point it at another named color, `{ }` set it to a base palette color, `e` types a value, `u` undoes, `w` saves and `q` quits. Changing a color through `h s l` or `e` sets that entry only; to change everything that shares it, edit the named color or role. Previews are drawn inside the editor, so your terminal's own colors are not touched. They are mock-ups of each program, not the program itself.
+
+## Base palettes
+
+Instead of picking colors one by one, start from a small palette, such as any "PAINT.NET TXT" download from [lospec.com](https://lospec.com/palette-list):
+
+```sh
+bin/term-pal.mjs ../parrock/parrock/palette.json --override ~/.config/parrock/palette.json --base ~/palettes
+bin/term-pal.mjs ../parrock/parrock/palette.json --base sweetie-16.txt --save
+```
+
+With a folder, `<` and `>` flip through its palettes, previewing each. `o` browses for another file or folder. `b` picks another of the base's dark colors as the background, `n` turns the hues (which moves the accents to other base colors), and `x` goes back to the original colors. `w` saves.
+
+Every color written out as `#rrggbb` is derived; names and references stay as they are:
+
+- The darkest base color becomes the background and the lightest the text.
+- Surfaces, borders and muted text are steps between those two.
+- Accents take the base color nearest in hue and lightness, adjusted if needed to stay readable.
+- Tinted surfaces, such as diff backgrounds, are the background mixed with an accent.
+- If the base has no red, green or yellow (taken from the terminal's `ansi` colors), one is made up, so that errors, warnings and diffs stay recognisable. `t` uses only the base's own hues instead. Other accents always come from the base.
+
+Some results are therefore mixes or adjustments and not exact base colors. A color you set yourself (`h s l`, `e`, `{ }`) is pinned and survives switching palettes; `r` unpins it.
+
+The saved file holds hex values, so programs that read it need no changes. It also keeps a `base` block with the palette and the original colors, which is what lets you switch again later without drifting.
 
 ## Palette format
 
