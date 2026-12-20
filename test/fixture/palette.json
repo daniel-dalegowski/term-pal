@@ -1,0 +1,10 @@
+{
+  "palette": 1,
+  "name": "fixture",
+  "colors": { "pink": "#ff87af", "night": "#221428", "snow": "#ecdff2" },
+  "roles": { "accent": "pink" },
+  "terminal": { "background": "night", "foreground": "snow", "cursor": "accent" },
+  "components": {
+    "demo": { "title": "Demo", "preview": "demo.txt", "tokens": { "label": "accent" } }
+  }
+}

@@ -1,9 +1,30 @@
 # term-pal
 
-Edit a project's color palette in the terminal, with live previews of what it colors. Needs Node 20 or later and nothing else.
+Edit a project's color palette in the terminal, with live previews of what it colors. Needs Node 18 or later and nothing else.
+
+## Install
+
+**NixOS / home-manager:** import the module by path.
+
+```nix
+imports = [ /path/to/term-pal/nix/module.nix ];
+programs.term-pal.enable = true;
+```
+
+**Debian/Ubuntu:** install the `.deb` from the [latest release](https://github.com/daniel-dalegowski/term-pal/releases/latest). It brings in Node, and tab completion for bash and zsh.
 
 ```sh
-npm link            # once, to get a 'term-pal' command
+curl -LO https://github.com/daniel-dalegowski/term-pal/releases/latest/download/term-pal.deb
+sudo apt install ./term-pal.deb
+```
+
+To build the package yourself, run `./deb/build.sh` in a checkout.
+
+**From a checkout:** with Node 18 or later, run `npm link`, or `bin/term-pal.mjs` directly.
+
+## Use
+
+```sh
 term-pal            # setup screen, then the editor
 ```
 
@@ -12,10 +33,10 @@ The setup screen asks for the project's palette, where to save your changes and,
 The same can be given on the command line, which also serves scripts:
 
 ```sh
-bin/term-pal.mjs ../parrock/parrock/palette.json
-bin/term-pal.mjs ../parrock/parrock/palette.json --override ~/.config/parrock/palette.json
-bin/term-pal.mjs ../parrock/parrock/palette.json --print all
-bin/term-pal.mjs ../parrock/parrock/palette.json --check
+term-pal ../parrock/parrock/palette.json
+term-pal ../parrock/parrock/palette.json --override ~/.config/parrock/palette.json
+term-pal ../parrock/parrock/palette.json --print all
+term-pal ../parrock/parrock/palette.json --check
 ```
 
 In the editor, `tab` moves between sections, the arrows pick a color, `h s l` (and shifted) change hue, saturation and lightness, `[ ]` point it at another named color, `{ }` set it to a base palette color, `e` types a value, `u` undoes, `w` saves and `q` quits. Changing a color through `h s l` or `e` sets that entry only; to change everything that shares it, edit the named color or role. Previews are drawn inside the editor, so your terminal's own colors are not touched. They are mock-ups of each program, not the program itself.
@@ -25,8 +46,8 @@ In the editor, `tab` moves between sections, the arrows pick a color, `h s l` (a
 Instead of picking colors one by one, start from a small palette, such as any "PAINT.NET TXT" download from [lospec.com](https://lospec.com/palette-list):
 
 ```sh
-bin/term-pal.mjs ../parrock/parrock/palette.json --override ~/.config/parrock/palette.json --base ~/palettes
-bin/term-pal.mjs ../parrock/parrock/palette.json --base sweetie-16.txt --save
+term-pal ../parrock/parrock/palette.json --override ~/.config/parrock/palette.json --base ~/palettes
+term-pal ../parrock/parrock/palette.json --base sweetie-16.txt --save
 ```
 
 With a folder, `<` and `>` flip through its palettes, previewing each. `o` browses for another file or folder. `b` picks another of the base's dark colors as the background, `n` turns the hues (which moves the accents to other base colors), and `x` goes back to the original colors. `w` saves.

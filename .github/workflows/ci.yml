@@ -1,0 +1,82 @@
+# Runs the tests, builds and installs the .deb like the README says, and builds the Nix package.
+# A pushed version tag (v1.2.3) then becomes a GitHub release with the .deb attached.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 20, 22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test
+
+  install:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # The distribution's own Node is what the .deb runs on.
+        image: ['debian:trixie-slim', 'ubuntu:24.04']
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and install the .deb (README step)
+        run: |
+          ./deb/build.sh
+          apt-get update && apt-get install -y ./term-pal.deb bash-completion
+          bash -c '. /usr/share/bash-completion/bash_completion; _completion_loader term-pal; complete -p term-pal'
+          test -f /usr/share/zsh/vendor-completions/_term-pal
+
+      # Run from outside the checkout so the command must use its installed files.
+      - name: Smoke test the installed command
+        run: |
+          project="$PWD/test/fixture"
+          cd /tmp
+          test "v$(term-pal --version)" = "v$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' /usr/share/term-pal/package.json)"
+          term-pal "$project/palette.json" --check
+          term-pal "$project/palette.json" --override /tmp/mine.json --base "$project/base.txt" --save
+          test -s /tmp/mine.json
+          term-pal "$project/palette.json" --override /tmp/mine.json --print all | grep -q sample
+          # Without a terminal the editor must say so rather than hang.
+          ! term-pal < /dev/null || exit 1
+
+  nix:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v31
+        with:
+          nix_path: nixpkgs=channel:nixos-unstable
+      - name: Build and run the Nix package
+        run: |
+          nix-build -E 'with import <nixpkgs> { }; callPackage ./nix/package.nix { }'
+          ./result/bin/term-pal --version
+          ./result/bin/term-pal test/fixture/palette.json --check
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, install, nix]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Publish the .deb
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          ./deb/build.sh
+          gh release create "$GITHUB_REF_NAME" term-pal.deb --generate-notes

@@ -1,0 +1,13 @@
+#compdef term-pal
+# Zsh completion for term-pal.
+
+_arguments \
+    '--override[read this file on top of the palette and save to it]:file:_files -g "*.json"' \
+    '--base[derive colors from a paint.net palette or a folder of them]:palette:_files -g "*.txt"' \
+    '--save[with --base: save and exit]' \
+    '--print[print a preview and exit]:preview:(all)' \
+    '--check[check that everything resolves, and exit]' \
+    '--256[use 256 colors]' \
+    '--version[print the version]' \
+    '(- *)'{-h,--help}'[show help]' \
+    '1:palette:_files -g "*.json"'

@@ -5,6 +5,6 @@
   "type": "module",
   "bin": { "term-pal": "bin/term-pal.mjs" },
   "scripts": { "test": "node --test" },
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=18" },
   "license": "MIT"
 }

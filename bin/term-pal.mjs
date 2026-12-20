@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { open } from '../lib/document.mjs'
 import { library, readBase } from '../lib/library.mjs'
@@ -21,13 +22,15 @@ palette, a setup screen asks for the files and remembers them.
   --save           with --base: save the result and exit
   --print NAME     print one preview, or 'all', and exit
   --check          check that every color and preview resolves, and exit
-  --256            use 256 colors (the default without COLORTERM=truecolor)`
+  --256            use 256 colors (the default without COLORTERM=truecolor)
+  --version        print the version`
 
 async function main() {
   const { values: opt, positionals } = parseArgs({
     allowPositionals: true,
     options: {
       help: { type: 'boolean', short: 'h' },
+      version: { type: 'boolean' },
       override: { type: 'string' },
       base: { type: 'string' },
       save: { type: 'boolean' },
@@ -37,6 +40,7 @@ async function main() {
     },
   })
   if (opt.help) return console.log(HELP)
+  if (opt.version) return console.log(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version)
   const truecolor = !opt[256] && ['truecolor', '24bit'].includes(process.env.COLORTERM)
   const scripted = opt.print || opt.check || opt.save
   if (positionals.length > 1 || scripted && !positionals.length) throw new Error(`give one palette file\n\n${HELP}`)

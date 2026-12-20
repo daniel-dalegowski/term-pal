@@ -1,0 +1,6 @@
+# deb/build.sh output
+term-pal.deb
+
+# Nix build output symlinks
+result
+result-*
