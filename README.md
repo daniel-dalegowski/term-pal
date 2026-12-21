@@ -63,11 +63,11 @@ With a folder, `<` and `>` flip through its palettes, previewing each. `o` brows
 
 Every color written out as `#rrggbb` is derived; names and references stay as they are:
 
-- The darkest base color becomes the background and the lightest the text.
+- A dark design gets the darkest base color as background and the lightest as text; a light design the reverse. A base with nothing suitable gets its nearest color darkened or lightened.
 - Surfaces, borders and muted text are steps between those two.
-- Accents take the base color nearest in hue and lightness, adjusted if needed to stay readable.
-- Tinted surfaces, such as diff backgrounds, are the background mixed with an accent.
-- If the base has no red, green or yellow (taken from the terminal's `ansi` colors), one is made up, so that errors, warnings and diffs stay recognisable. `t` uses only the base's own hues instead. Other accents always come from the base.
+- Accents take base colors near in hue and lightness. Colors that differ in the design are kept apart, using mixtures when the base has too few.
+- What the terminal calls red, green and yellow (errors, successes, warnings) chooses first. If the base has no clear color for one, it is made up, so these stay recognisable; `t` uses only the base's own hues instead. `n` never turns them.
+- Tinted surfaces, such as diff backgrounds, are the background mixed with an accent until they stand out about as much as in the design.
 
 Some results are therefore mixes or adjustments and not exact base colors. A color you set yourself (`h s l`, `e`, `{ }`) is pinned and survives switching palettes; `r` unpins it.
 

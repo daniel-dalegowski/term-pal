@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { contrast, toOklch } from '../lib/color.mjs'
+import { contrast, toOklab, toOklch } from '../lib/color.mjs'
 import { open } from '../lib/document.mjs'
 import { resolve } from '../lib/palette.mjs'
 import { applyBase, parseBase, removeBase } from '../lib/scheme.mjs'
@@ -118,4 +118,52 @@ test('parrock builds from a derived palette', { skip: !existsSync(parrock) }, as
   const { build } = await import(join(parrock, 'container-palette.mjs'))
   const files = build(applyBase(palette, parseBase(file)))
   assert.match(files['host.theme'], /^background=#101020$/m)
+})
+
+const distinct = (a, b) => Math.hypot(...toOklab(a).map((v, i) => v - toOklab(b)[i]))
+const rich = {
+  palette: 1,
+  colors: { bg: '#221428', fg: '#ecdff2', pink: '#ff87af', red: '#ff5f87', green: '#87d787', removed: '#46182e', added: '#1f3a2c' },
+  terminal: { background: 'bg', foreground: 'fg', cursor: 'pink', ansi: { red: 'red', green: 'green' } },
+  components: {},
+}
+// A muted red, as in many soft palettes.
+const muted = { name: 'muted', colors: ['#0b1016', '#e3ddd1', '#a17881', '#5f81a3', '#6e8863'] }
+
+test('errors stand apart from the accent and success, even from a muted base', () => {
+  const { colors } = applyBase(rich, muted)
+  assert.ok(distinct(colors.red, colors.pink) >= 0.08)
+  assert.ok(distinct(colors.red, colors.green) >= 0.08)
+  assert.ok(toOklch(colors.red)[1] >= 0.09)
+})
+
+test('diff backgrounds stand out and keep text readable', () => {
+  for (const base of [muted, other]) {
+    const { colors } = applyBase(rich, base)
+    for (const name of ['removed', 'added']) {
+      assert.ok(distinct(colors[name], colors.bg) >= 0.06, name)
+      assert.ok(contrast(colors.fg, colors[name]) >= 4.5, name)
+    }
+  }
+})
+
+test('turning the hues leaves errors and success alone', () => {
+  for (const turn of [60, 120, 240]) {
+    const { colors } = applyBase(rich, muted, { rotate: turn })
+    assert.ok(Math.abs(hue(colors.red) - hue(rich.colors.red)) < 40, `red at ${turn}`)
+    assert.ok(Math.abs(hue(colors.green) - hue(rich.colors.green)) < 40, `green at ${turn}`)
+  }
+})
+
+test('a light design stays light, and dark designs stay dark on a pale base', () => {
+  const light = { ...rich, colors: { ...rich.colors, bg: '#fafafa', fg: '#202020', pink: '#b0306a', red: '#c01030', green: '#207020', removed: '#ffd8e0', added: '#d8f5d8' } }
+  for (const base of [muted, other]) {
+    const { colors } = applyBase(light, base)
+    assert.ok(toOklab(colors.bg)[0] >= 0.9)
+    assert.ok(contrast(colors.fg, colors.bg) >= 7)
+    for (const name of ['pink', 'red', 'green']) assert.ok(contrast(colors[name], colors.bg) >= 4, name)
+  }
+  const pale = applyBase(rich, { name: 'pastel', colors: ['#d0d0ff', '#ffd0d0', '#d0ffd0', '#ffffff'] })
+  assert.ok(toOklab(pale.colors.bg)[0] <= 0.3)
+  assert.ok(contrast(pale.colors.fg, pale.colors.bg) >= 7)
 })
