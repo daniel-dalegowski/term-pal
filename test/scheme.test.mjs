@@ -86,6 +86,32 @@ test('hand edits survive switching, and revert unpins them', () => {
   assert.equal(resolve(again.value, 'accent'), design.colors.red)
 })
 
+test('a personal file keeps derived colors when the project file changes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'term-pal-'))
+  const project = join(dir, 'palette.json')
+  const mine = join(dir, 'mine.json')
+  // The project already holds the same base, so nothing differs from it.
+  writeFileSync(project, JSON.stringify(applyBase(design, other)))
+  const doc = open(project, mine)
+  doc.useBase(other)
+  doc.save()
+  const kept = doc.value.colors.night
+  writeFileSync(project, JSON.stringify(design))
+  assert.equal(open(project, mine).value.colors.night, kept)
+})
+
+test('removing a base that the project holds is remembered', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'term-pal-'))
+  const project = join(dir, 'palette.json')
+  writeFileSync(project, JSON.stringify(applyBase(design, other)))
+  const doc = open(project, join(dir, 'mine.json'))
+  doc.dropBase()
+  doc.save()
+  const again = open(project, join(dir, 'mine.json'))
+  assert.ok(!again.value.base)
+  assert.equal(again.value.colors.night, design.colors.night)
+})
+
 const parrock = new URL('../../parrock/parrock/', import.meta.url).pathname
 test('parrock builds from a derived palette', { skip: !existsSync(parrock) }, async () => {
   const palette = JSON.parse(readFileSync(join(parrock, 'palette.json'), 'utf8'))

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { picker } from '../lib/paths.mjs'
 import { setupView } from '../lib/setup.mjs'
+import { keyHelp } from '../lib/terminal.mjs'
 
 const root = mkdtempSync(join(tmpdir(), 'term-pal-'))
 mkdirSync(join(root, 'palettes'))
@@ -50,4 +51,14 @@ test('the setup screen opens a document, and reports what is wrong', () => {
   const broken = setupView({ palette: join(root, 'notes.md') }, () => assert.fail('opened'))
   broken.key('\r', { name: 'return' })
   assert.match(broken.draw(200, 30).join('\n'), /cannot read/)
+})
+
+test('key help lines up in columns and never exceeds the width', () => {
+  const groups = [['A', [['x', 'one'], ['h s l', 'two'], ['q', 'three'], ['z', 'four']]], ['LONGER', [['k', 'five']]]]
+  const plain = width => keyHelp(groups, width).map(line => line.replace(/\x1b\[[0-9;]*m/g, ''))
+  const wide = plain(100)
+  assert.equal(wide.length, 3)
+  assert.equal(wide[0].indexOf('x'), wide[1].indexOf('z'))
+  assert.equal(wide[0].indexOf('x'), wide[2].indexOf('k'))
+  for (const width of [20, 40, 60]) assert.ok(plain(width).every(line => [...line].length <= width), `${width}`)
 })

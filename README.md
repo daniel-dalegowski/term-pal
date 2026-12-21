@@ -39,7 +39,7 @@ term-pal ../parrock/parrock/palette.json --print all
 term-pal ../parrock/parrock/palette.json --check
 ```
 
-In the editor, `tab` moves between sections, the arrows pick a color, `h s l` (and shifted) change hue, saturation and lightness, `[ ]` point it at another named color, `{ }` set it to a base palette color, `e` types a value, `u` undoes, `w` saves and `q` quits. Changing a color through `h s l` or `e` sets that entry only; to change everything that shares it, edit the named color or role. Previews are drawn inside the editor, so your terminal's own colors are not touched. They are mock-ups of each program, not the program itself.
+In the editor, `tab` moves between sections, the arrows pick a color, `h s l` (and shifted) change hue, saturation and lightness, `[ ]` point it at another role or named color, `{ }` set it to a base palette color, `e` types a value, `u` undoes, `w` saves and `q` quits. Changing a color through `h s l` or `e` sets that entry only; to change everything that shares it, edit the named color or role. Previews are drawn inside the editor, so your terminal's own colors are not touched. They are mock-ups of each program, not the program itself.
 
 ## Base palettes
 
@@ -70,25 +70,26 @@ The saved file holds hex values, so programs that read it need no changes. It al
 {
   "palette": 1,
   "name": "example",
-  "colors": { "pink": "#ff87af", "night": "#221428" },
-  "roles": { "accent": "pink", "background": "night", "foreground": "#ecdff2" },
+  "roles": { "accent": "#ff87af", "background": "#221428", "text": "#ecdff2" },
+  "about": { "accent": "Headings and the cursor" },
   "terminal": {
     "apply": true,
-    "background": "background", "foreground": "foreground", "cursor": "accent", "selection": "#5f4773",
+    "background": "background", "foreground": "text", "cursor": "accent", "selection": "#5f4773",
     "ansi": { "black": "#3b2646", "red": "#ff5f87" }
   },
   "components": {
     "status": {
       "title": "Status line",
       "preview": "previews/status.txt",
-      "canvas": { "background": "background", "foreground": "foreground" },
+      "canvas": { "background": "background", "foreground": "text" },
       "tokens": { "label": "accent", "bar": "#3b2646" }
     }
   }
 }
 ```
 
-- `colors` names colors, `roles` says what they are for, `terminal` is what a terminal shows, and each entry in `components` is one part of your application.
+- `roles` names each color by what it is for. Name them by purpose, not by hue, so the names still make sense after the colors change. `about` optionally describes each role, and the editor shows that along with everything that uses it.
+- `colors` is an optional table of named values for roles to point at, `terminal` is what a terminal shows, and each entry in `components` is one part of your application.
 - A color is `#rrggbb`, `terminal.NAME`, `ansi.NAME`, or a role or color name.
 - `tokens` are whatever your program needs. Your build reads them; term-pal only edits and previews them.
 - `preview` is a path relative to the palette file. `canvas` is optional and defaults to the terminal's colors.
