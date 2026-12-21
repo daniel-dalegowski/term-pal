@@ -41,6 +41,13 @@ term-pal ../parrock/parrock/palette.json --check
 
 In the editor, `tab` moves between sections, the arrows pick a color, `h s l` (and shifted) change hue, saturation and lightness, `[ ]` point it at another role or named color, `{ }` set it to a base palette color, `e` types a value, `u` undoes, `w` saves and `q` quits. Changing a color through `h s l` or `e` sets that entry only; to change everything that shares it, edit the named color or role. Previews are drawn inside the editor, so your terminal's own colors are not touched. They are mock-ups of each program, not the program itself.
 
+## Saving safely
+
+- Saving never goes through a symlink planted beside the file. A file that is itself a symlink stays one, and keeps its permissions.
+- If a palette file changed on disk since it was read, `w` says so and saves nothing. `w` again overwrites; `R` reloads.
+- "Save changes to" set to the palette itself is the same as leaving it empty.
+- Control characters in palettes, previews and file names are not passed to the terminal.
+
 ## Base palettes
 
 Instead of picking colors one by one, start from a small palette, such as any "PAINT.NET TXT" download from [lospec.com](https://lospec.com/palette-list):
@@ -49,6 +56,8 @@ Instead of picking colors one by one, start from a small palette, such as any "P
 term-pal ../parrock/parrock/palette.json --override ~/.config/parrock/palette.json --base ~/palettes
 term-pal ../parrock/parrock/palette.json --base sweetie-16.txt --save
 ```
+
+A single file is applied when you choose it, on the setup screen or with `--base`. When it is only remembered from last time, what you saved since then stays.
 
 With a folder, `<` and `>` flip through its palettes, previewing each. `o` browses for another file or folder. `b` picks another of the base's dark colors as the background, `n` turns the hues (which moves the accents to other base colors), and `x` goes back to the original colors. `w` saves.
 

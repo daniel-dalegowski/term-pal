@@ -8,6 +8,7 @@ import { renderPreview } from '../lib/render.mjs'
 import { findPalette, load, personalFile, remember } from '../lib/settings.mjs'
 import { prepare, setupView } from '../lib/setup.mjs'
 import { show } from '../lib/terminal.mjs'
+import { clean } from '../lib/text.mjs'
 import { run } from '../lib/tui.mjs'
 
 const HELP = `Usage: term-pal
@@ -56,7 +57,7 @@ async function main() {
   }
   if (opt.save) {
     doc.save()
-    return console.log(`saved ${doc.target}`)
+    return console.log(clean(`saved ${doc.target}`))
   }
 
   if (opt.print || opt.check) {
@@ -83,6 +84,7 @@ async function interactive(palette, opt, truecolor) {
   const given = Object.fromEntries(Object.entries({ palette, override: opt.override, base: opt.base })
     .filter(([, value]) => value).map(([key, value]) => [key, expand(value)]))
   let settings = palette ? given : { ...load(), ...given }
+  settings.applyBase = Boolean(given.base)
   if (!settings.palette) {
     settings.palette = findPalette()
     if (settings.palette) settings.override ??= personalFile(settings.palette)
@@ -93,7 +95,9 @@ async function interactive(palette, opt, truecolor) {
       const chosen = await show(done => setupView(settings, done))
       if (!chosen) return
       ;({ settings, doc } = chosen)
+      delete settings.applyBase // it has had its effect
     }
+    delete settings.applyBase
     remember(settings)
     const next = await run(doc, truecolor, {
       basePath: settings.base,
@@ -105,6 +109,6 @@ async function interactive(palette, opt, truecolor) {
 }
 
 main().catch(error => {
-  console.error(`term-pal: ${error.message}`)
+  console.error(`term-pal: ${error.message.split('\n').map(clean).join('\n')}`)
   process.exitCode = 1
 })
