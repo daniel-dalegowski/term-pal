@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
-import { chmodSync, lstatSync, mkdtempSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { open } from '../lib/document.mjs'
+import { check } from '../lib/palette.mjs'
 import { renderPreview } from '../lib/render.mjs'
 import { applyBase, keyPath, pathKey, removeBase } from '../lib/scheme.mjs'
 import { prepare } from '../lib/setup.mjs'
@@ -106,4 +108,45 @@ test('control characters from untrusted text do not reach the terminal', () => {
   assert.equal(lines.length, 2)
   for (const line of lines) assert.doesNotMatch(line.replace(/\x1b\[[0-9;]*m/g, ''), /[\x00-\x1f\x7f-\x9f]/)
   assert.equal(onlyColors('\x1b[1mx\x1b[0m\x1b]0;t\x07\x1b[2Jy'), '\x1b[1mx\x1b[0m]0;t[2Jy')
+})
+
+test('previews stay inside the palette folder, and unreadable ones say why', () => {
+  const { dir, file } = project()
+  mkdirSync(join(dir, 'previews', 'folder'), { recursive: true })
+  writeFileSync(join(dir, 'previews', 'ok.txt'), 'fine')
+  writeFileSync(join(dir, 'previews', 'big.txt'), 'x'.repeat(300_000))
+  const outside = join(mkdtempSync(join(tmpdir(), 'term-pal-')), 'secret')
+  writeFileSync(outside, 'secret')
+  symlinkSync(outside, join(dir, 'previews', 'link.txt'))
+  symlinkSync('loop', join(dir, 'previews', 'loop'))
+  execFileSync('mkfifo', [join(dir, 'previews', 'pipe')])
+  const paths = { ok: 'previews/ok.txt', absolute: outside, up: `../${basename(dirname(outside))}/secret`, link: 'previews/link.txt',
+    missing: 'previews/no.txt', folder: 'previews/folder', loop: 'previews/loop', pipe: 'previews/pipe', big: 'previews/big.txt' }
+  writeFileSync(file, JSON.stringify({ ...palette, components: Object.fromEntries(Object.entries(paths).map(([n, preview]) => [n, { preview }])) }))
+  const errors = []
+  const previews = open(file).previews(errors)
+  assert.equal(previews.ok, 'fine')
+  assert.equal(errors.length, Object.keys(paths).length - 1)
+  assert.ok(!Object.values(previews).some(text => text === 'secret'))
+})
+
+test('a malformed palette is reported, not crashed on', () => {
+  const sound = applyBase(palette, base)
+  assert.deepEqual(check(palette), [])
+  assert.deepEqual(check(sound), [])
+  assert.deepEqual(check({ ...sound, base: null }), [])
+  const broken = [
+    {}, { terminal: null }, { terminal: {} }, { ...palette, terminal: { background: 'bg' } },
+    { ...palette, roles: [] }, { ...palette, roles: { accent: 5 } },
+    { ...palette, components: { d: null } }, { ...palette, components: { d: { preview: 3 } } },
+    { ...palette, components: { d: { tokens: 'x' } } }, { ...palette, components: { d: { canvas: { background: 'nope' } } } },
+    { ...palette, base: {} }, { ...palette, base: { ...sound.base, colors: ['#000000'] } },
+    { ...palette, base: { ...sound.base, design: { 'roles.accent': 'red' } } },
+  ]
+  for (const value of broken) assert.notDeepEqual(check({ palette: 1, ...value }), [], JSON.stringify(value))
+  const { file } = project()
+  for (const text of ['null', '[]', '{"palette":1}', '{']) {
+    writeFileSync(file, text)
+    assert.throws(() => open(file), Error, text)
+  }
 })

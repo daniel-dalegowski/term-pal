@@ -61,15 +61,15 @@ async function main() {
   }
 
   if (opt.print || opt.check) {
-    const previews = doc.previews()
+    const unreadable = []
+    const previews = doc.previews(unreadable)
     const names = !opt.print || opt.print === 'all' ? Object.keys(previews) : [opt.print]
     const problems = []
     for (const name of names) {
       if (!Object.hasOwn(previews, name)) throw new Error(`no preview '${name}'; there are: ${Object.keys(previews).join(', ')}`)
       const found = []
       const lines = renderPreview(doc.value, name, previews[name], { width: process.stdout.columns || 90, truecolor, problems: found })
-      if (previews[name].startsWith('missing preview file')) found.push(previews[name])
-      problems.push(...found.map(p => `${name}: ${p}`))
+      problems.push(...found.map(p => `${name}: ${p}`), ...unreadable.filter(p => p.startsWith(`${name}: `)))
       if (opt.print) console.log(lines.join('\n'))
     }
     if (problems.length) throw new Error([...new Set(problems)].join('\n'))

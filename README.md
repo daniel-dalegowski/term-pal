@@ -101,7 +101,8 @@ The saved file holds hex values, so programs that read it need no changes. It al
 - `colors` is an optional table of named values for roles to point at, `terminal` is what a terminal shows, and each entry in `components` is one part of your application.
 - A color is `#rrggbb`, `terminal.NAME`, `ansi.NAME`, or a role or color name.
 - `tokens` are whatever your program needs. Your build reads them; term-pal only edits and previews them.
-- `preview` is a path relative to the palette file. `canvas` is optional and defaults to the terminal's colors.
+- `preview` is a path relative to the palette file. It has to stay inside that file's folder, symlinks included, and be under 256 KB. `canvas` is optional and defaults to the terminal's colors.
+- `terminal.background` and `terminal.foreground` are required; everything else is optional. `--check` reports what is wrong.
 - A full `ansi` table has `black red green yellow blue magenta cyan white` and the same with `bright_` in front.
 
 An override file has the same shape and holds only what differs.
